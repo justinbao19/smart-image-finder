@@ -4,13 +4,15 @@ description: |
   Smart image search and download tool for AI agents. Three methods: news website extraction, Brave image search, AI generation.
   Use cases: article illustrations, news thumbnails, dashboard images, social media posts.
   Triggers: find image, search photo, download picture, news image, AI generate image, article illustration
-version: 1.0.1
+version: 1.0.2
 author: Justin
 ---
 
 # Smart Image Finder
 
 A complete solution for AI agents to find high-quality images for articles, dashboards, and content creation.
+
+**No browser required** — all methods work via command line in the background.
 
 ## Core Methods
 
@@ -22,7 +24,48 @@ A complete solution for AI agents to find high-quality images for articles, dash
 
 ---
 
-## Method 1: News Website High-Res Extraction
+## Method 1: News Website High-Res Extraction (No Browser)
+
+### Workflow: curl + grep (Recommended)
+
+Extract image URLs directly from HTML without opening a browser:
+
+```bash
+# Step 1: Fetch page HTML and extract image URLs
+curl -sL "https://www.reuters.com/world/article-slug/" | \
+  grep -oE 'https://www\.reuters\.com/resizer/v2/[^"]+\.jpg[^"]*' | head -3
+
+# Step 2: Download with HD parameters
+curl -sL -o photo.jpg "https://www.reuters.com/resizer/v2/xxx.jpg?width=3000&quality=100"
+
+# Step 3: Verify it's actually an image
+file photo.jpg  # Should show: JPEG image data
+```
+
+### Source-Specific Extraction Patterns
+
+```bash
+# Reuters
+curl -sL "$URL" | grep -oE 'https://www\.reuters\.com/resizer/v2/[^"]+\.jpg[^"]*' | head -3
+
+# TechCrunch
+curl -sL "$URL" | grep -oE 'https://techcrunch\.com/wp-content/uploads/[^"]+\.(jpg|png)' | head -3
+
+# Bloomberg
+curl -sL "$URL" | grep -oE 'https://assets\.bwbx\.io/images/[^"]+\.(jpg|webp)' | head -3
+
+# BBC
+curl -sL "$URL" | grep -oE 'https://ichef\.bbci\.co\.uk/news/[0-9]+/[^"]+\.jpg' | head -3
+
+# France24
+curl -sL "$URL" | grep -oE 'https://s\.france24\.com/media/display/[^"]+\.jpg' | head -3
+
+# Spaceflight Now (WordPress)
+curl -sL "$URL" | grep -oE 'https://spaceflightnow\.com/wp-content/uploads/[^"]+\.jpg' | head -3
+
+# ThePaper (澎湃)
+curl -sL "$URL" | grep -oE 'https://imagepphcloud\.thepaper\.cn/pph/image/[^"]+\.jpg' | head -3
+```
 
 ### Verified Sources (Direct Download Works)
 
@@ -60,23 +103,6 @@ A complete solution for AI agents to find high-quality images for articles, dash
 | CNN | URL extraction difficult | Use Brave search instead |
 | AP News | Parameter adjustment fails | Save original manually |
 
-### Usage Workflow
-
-```bash
-# 1. Navigate to news page, extract image URLs
-# Run in browser console:
-const imgs = document.querySelectorAll('img');
-Array.from(imgs)
-  .filter(img => img.naturalWidth > 800)
-  .map(img => ({src: img.src, w: img.naturalWidth, h: img.naturalHeight}));
-
-# 2. Download image (Reuters example)
-curl -sL -o output.jpg "https://www.reuters.com/resizer/v2/xxx.jpg?width=3000&quality=100"
-
-# 3. Verify
-file output.jpg  # Should show: JPEG image data
-```
-
 ### HD Parameter Quick Reference
 
 ```bash
@@ -98,7 +124,7 @@ t_fit-1500w
 
 ---
 
-## Method 2: Brave Image Search
+## Method 2: Brave Image Search (No Browser)
 
 Best for: Quick general-purpose images, automated workflows.
 
@@ -111,6 +137,10 @@ export BRAVE_API_KEY="your_api_key"
 # Search images
 curl -s "https://api.search.brave.com/res/v1/images/search?q=keyword&count=10" \
   -H "X-Subscription-Token: $BRAVE_API_KEY" | jq '.results[] | {title, url: .properties.url, width: .properties.width}'
+
+# Get first image URL directly
+curl -s "https://api.search.brave.com/res/v1/images/search?q=SpaceX%20Starship&count=1" \
+  -H "X-Subscription-Token: $BRAVE_API_KEY" | jq -r '.results[0].properties.url'
 ```
 
 ### Search Tips
@@ -118,6 +148,16 @@ curl -s "https://api.search.brave.com/res/v1/images/search?q=keyword&count=10" \
 1. **Add year**: `SpaceX Starship 2025` is more precise than `SpaceX Starship`
 2. **Add event terms**: `Keir Starmer Xi Jinping Beijing handshake` beats `UK China meeting`
 3. **Site restriction**: `site:reuters.com Trump tariff` limits to specific source
+
+### One-liner: Search and Download
+
+```bash
+# Search, get first result URL, download
+IMG_URL=$(curl -s "https://api.search.brave.com/res/v1/images/search?q=SpaceX%20launch%202025&count=1" \
+  -H "X-Subscription-Token: $BRAVE_API_KEY" | jq -r '.results[0].properties.url')
+curl -sL -o spacex.jpg "$IMG_URL"
+file spacex.jpg
+```
 
 ### Verify Image Accessibility
 
@@ -131,16 +171,9 @@ curl -sI "$IMAGE_URL" | grep -i content-type
 # Should return: content-type: image/jpeg or image/png
 ```
 
-### Download and Verify
-
-```bash
-curl -sL -o image.jpg "$IMAGE_URL"
-file image.jpg  # Should show image type, not HTML
-```
-
 ---
 
-## Method 3: AI Image Generation
+## Method 3: AI Image Generation (No Browser)
 
 Best for: Concept images, creative illustrations, when real photos unavailable.
 
@@ -181,23 +214,30 @@ curl -sL -o ai-concept.jpg "https://image.pollinations.ai/prompt/futuristic%20AI
 
 ---
 
-## Complete Workflow Example
+## Complete Workflow Example (All CLI, No Browser)
 
 ### Scenario: Find image for "UK PM visits China" article
 
 ```bash
-# Option A: Get high-res news photo from Reuters
-# 1. Google search "Keir Starmer Xi Jinping Beijing site:reuters.com"
-# 2. Enter Reuters article, extract image URL
-# 3. Adjust params and download HD version
-curl -sL -o starmer-xi.jpg "https://www.reuters.com/resizer/v2/xxx.jpg?width=3000&quality=100"
+# Option A: Extract from Reuters (no browser)
+# 1. Find article URL via web search or known URL
+# 2. Extract image URL from HTML
+IMG_URL=$(curl -sL "https://www.reuters.com/world/uk-pm-china-visit/" | \
+  grep -oE 'https://www\.reuters\.com/resizer/v2/[^"]+\.jpg' | head -1)
+# 3. Download with HD params
+curl -sL -o starmer-xi.jpg "${IMG_URL}?width=3000&quality=100"
 
-# Option B: Quick Brave search
-curl -s "https://api.search.brave.com/res/v1/images/search?q=Keir%20Starmer%20Xi%20Jinping%202025&count=5" \
-  -H "X-Subscription-Token: $BRAVE_API_KEY" | jq -r '.results[0].properties.url'
+# Option B: Brave search (no browser)
+IMG_URL=$(curl -s "https://api.search.brave.com/res/v1/images/search?q=Keir%20Starmer%20Xi%20Jinping%202025&count=1" \
+  -H "X-Subscription-Token: $BRAVE_API_KEY" | jq -r '.results[0].properties.url')
+curl -sL -o starmer-xi.jpg "$IMG_URL"
 
-# Option C: AI generate concept image (if no suitable real photo)
-curl -sL -o uk-china.jpg "https://image.pollinations.ai/prompt/British%20and%20Chinese%20flags%20together%20diplomatic%20meeting%20concept%20minimalist?width=1920&height=1080&nologo=true"
+# Option C: AI generate (no browser)
+curl -sL -o uk-china.jpg "https://image.pollinations.ai/prompt/British%20and%20Chinese%20flags%20diplomatic%20meeting%20minimalist?width=1920&height=1080&nologo=true"
+
+# Verify result
+file starmer-xi.jpg
+ls -lh starmer-xi.jpg
 ```
 
 ---
@@ -228,7 +268,8 @@ curl -sL -o uk-china.jpg "https://image.pollinations.ai/prompt/British%20and%20C
 
 | Problem | Cause | Solution |
 |---------|-------|----------|
-| curl returns HTML | Hotlink protection/signature | Right-click save manually |
+| curl returns HTML | Hotlink protection/signature | Try different source or Brave search |
 | Image 403 | URL expired | Re-fetch URL |
 | Blurry image | Downloaded thumbnail | Adjust HD parameters |
 | Brave no results | Keywords too specific | Simplify keywords |
+| grep returns empty | Page uses JavaScript rendering | Use Brave search instead |

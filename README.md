@@ -2,11 +2,14 @@
 
 A complete image search and download solution for AI agents — find high-quality images for articles, dashboards, and content creation.
 
+**🚀 No browser required** — all operations run in background via CLI.
+
 ## ✨ Features
 
 - **Three acquisition methods**: News site extraction, Brave image search, AI generation
 - **11+ verified sources**: Reuters, TechCrunch, Bloomberg, BBC, NBC News, and more
 - **HD parameter optimization**: Best download parameters for each source
+- **Pure CLI workflow**: No browser needed, runs entirely in background
 - **Complete troubleshooting**: Common issues and solutions
 
 ## 🎯 Use Cases
@@ -20,31 +23,35 @@ A complete image search and download solution for AI agents — find high-qualit
 
 ## 🚀 Quick Start
 
-### Method 1: Extract from News Sites
+### Method 1: Extract from News Sites (No Browser)
 
 ```bash
-# Reuters (Politics/International)
-curl -sL -o photo.jpg "https://www.reuters.com/resizer/v2/xxx.jpg?width=3000&quality=100"
+# Extract image URL from page HTML
+IMG_URL=$(curl -sL "https://www.reuters.com/article/..." | \
+  grep -oE 'https://www\.reuters\.com/resizer/v2/[^"]+\.jpg' | head -1)
 
-# TechCrunch (Tech)
-curl -sL -o photo.jpg "https://techcrunch.com/wp-content/uploads/xxx.jpg?w=2048"
+# Download with HD parameters
+curl -sL -o photo.jpg "${IMG_URL}?width=3000&quality=100"
 
-# Bloomberg (Business)
-curl -sL -o photo.webp "https://assets.bwbx.io/images/users/xxx.webp"
+# Verify
+file photo.jpg
 ```
 
-### Method 2: Brave Image Search
+### Method 2: Brave Image Search (No Browser)
 
 ```bash
 export BRAVE_API_KEY="your_key"
 
-curl -s "https://api.search.brave.com/res/v1/images/search?q=SpaceX%20Starship%202025&count=5" \
-  -H "X-Subscription-Token: $BRAVE_API_KEY" | jq -r '.results[0].properties.url'
+# Search and download in one line
+IMG_URL=$(curl -s "https://api.search.brave.com/res/v1/images/search?q=SpaceX%20Starship%202025&count=1" \
+  -H "X-Subscription-Token: $BRAVE_API_KEY" | jq -r '.results[0].properties.url')
+curl -sL -o spacex.jpg "$IMG_URL"
 ```
 
-### Method 3: AI Generation (Pollinations, Free)
+### Method 3: AI Generation (No Browser)
 
 ```bash
+# Pollinations - completely free, no API key
 curl -sL -o cover.jpg "https://image.pollinations.ai/prompt/futuristic%20AI%20concept%20minimalist%20tech%20style?width=1920&height=1080&nologo=true"
 ```
 
@@ -52,25 +59,24 @@ curl -sL -o cover.jpg "https://image.pollinations.ai/prompt/futuristic%20AI%20co
 
 ### ✅ Direct Download Works
 
-| Source | Category | HD Parameters |
-|--------|----------|---------------|
-| Reuters | Politics/International | `?width=3000&quality=100` |
-| TechCrunch | Tech/AI | `?w=2048` |
-| Bloomberg | Business | Direct HD |
-| BBC | International | `/1024/` |
-| NBC News | International | Direct download |
-| France24 | International | `w:1920` |
-| Spaceflight Now | Space | WordPress standard |
-| ThePaper | Chinese | Direct download |
+| Source | Category | Grep Pattern |
+|--------|----------|--------------|
+| Reuters | Politics/International | `reuters\.com/resizer/v2/[^"]+\.jpg` |
+| TechCrunch | Tech/AI | `techcrunch\.com/wp-content/uploads/[^"]+\.jpg` |
+| Bloomberg | Business | `assets\.bwbx\.io/images/[^"]+\.(jpg\|webp)` |
+| BBC | International | `ichef\.bbci\.co\.uk/news/[0-9]+/[^"]+\.jpg` |
+| France24 | International | `s\.france24\.com/media/display/[^"]+\.jpg` |
+| Spaceflight Now | Space | `spaceflightnow\.com/wp-content/uploads/[^"]+\.jpg` |
+| ThePaper | Chinese | `imagepphcloud\.thepaper\.cn/pph/image/[^"]+\.jpg` |
 
-### ⚠️ Requires Manual Save
+### ⚠️ Requires Manual Save or Alternative
 
-| Source | Issue |
-|--------|-------|
-| Guardian | URL signature validation |
-| The Verge | Complex CDN format |
-| CNN | URL extraction difficult |
-| AP News | Parameter adjustment fails |
+| Source | Issue | Solution |
+|--------|-------|----------|
+| Guardian | URL signature | Use Brave search |
+| The Verge | Complex CDN | Use Brave search |
+| CNN | JS rendering | Use Brave search |
+| AP News | Params fail | Manual save |
 
 ## 📁 File Structure
 
@@ -105,28 +111,16 @@ smart-image-finder/
 file downloaded.jpg
 # Should output: JPEG image data, ...
 
-# Check dimensions
+# Check dimensions (requires ImageMagick)
 identify -format '%wx%h' downloaded.jpg
-# Should output: 1920x1080 or larger
-```
-
-### AI Generation Prompts
-
-```
-# Good structure
-{subject} + {style} + {color tone} + {composition} + {exclusions}
-
-# Example
-"AI robot in modern office, minimalist style, blue and white tones, 
- 16:9 horizontal, clean space on left for text, no text no watermark"
 ```
 
 ## 🔧 Requirements
 
 - `curl` - HTTP requests
-- `jq` - JSON parsing (optional)
+- `grep` - Pattern extraction
+- `jq` - JSON parsing (for Brave search)
 - `file` - File type detection
-- `identify` - Image dimension detection (ImageMagick, optional)
 
 ## 📄 License
 
@@ -137,4 +131,4 @@ MIT
 Issues and PRs welcome:
 - Add new verified image sources
 - Update outdated CDN formats
-- Improve download scripts
+- Improve extraction patterns
