@@ -1,71 +1,71 @@
 #!/bin/bash
-# Smart Image Finder - 图片验证脚本
-# 用法: ./verify.sh <图片文件或URL>
+# Smart Image Finder - Image Verification Script
+# Usage: ./verify.sh <image_file_or_url>
 
 TARGET="$1"
 
 if [ -z "$TARGET" ]; then
-    echo "用法: $0 <图片文件或URL>"
+    echo "Usage: $0 <image_file_or_url>"
     exit 1
 fi
 
-# 如果是 URL，先检查 HTTP 状态
+# If URL, check HTTP status first
 if [[ "$TARGET" == http* ]]; then
-    echo "检查 URL: $TARGET"
+    echo "Checking URL: $TARGET"
     echo ""
     
-    # HTTP 状态
+    # HTTP status
     STATUS=$(curl -sI --max-time 10 "$TARGET" | head -1)
-    echo "HTTP 状态: $STATUS"
+    echo "HTTP Status: $STATUS"
     
     # Content-Type
     CTYPE=$(curl -sI --max-time 10 "$TARGET" | grep -i "content-type" | head -1)
-    echo "内容类型: $CTYPE"
+    echo "Content-Type: $CTYPE"
     
     # Content-Length
     CLEN=$(curl -sI --max-time 10 "$TARGET" | grep -i "content-length" | head -1)
-    echo "文件大小: $CLEN"
+    echo "Content-Length: $CLEN"
     
-    # 判断结果
+    # Result
     echo ""
     if echo "$STATUS" | grep -q "200"; then
         if echo "$CTYPE" | grep -qi "image"; then
-            echo "✅ URL 可用，是图片"
+            echo "✅ URL is accessible and returns an image"
         else
-            echo "⚠️ URL 可用，但不是图片类型"
+            echo "⚠️ URL is accessible but not an image type"
         fi
     else
-        echo "❌ URL 不可用"
+        echo "❌ URL is not accessible"
     fi
 else
-    # 本地文件
-    echo "检查文件: $TARGET"
+    # Local file
+    echo "Checking file: $TARGET"
     echo ""
     
     if [ ! -f "$TARGET" ]; then
-        echo "❌ 文件不存在"
+        echo "❌ File does not exist"
         exit 1
     fi
     
-    # 文件类型
+    # File type
     TYPE=$(file "$TARGET")
-    echo "文件类型: $TYPE"
+    echo "File type: $TYPE"
     
-    # 文件大小
+    # File size
     SIZE=$(ls -lh "$TARGET" | awk '{print $5}')
-    echo "文件大小: $SIZE"
+    echo "File size: $SIZE"
     
-    # 图片尺寸
+    # Image dimensions
     if command -v identify &> /dev/null; then
-        DIMS=$(identify -format '%wx%h' "$TARGET" 2>/dev/null || echo "无法识别")
-        echo "图片尺寸: $DIMS"
+        DIMS=$(identify -format '%wx%h' "$TARGET" 2>/dev/null || echo "unable to identify")
+        echo "Dimensions: $DIMS"
     fi
     
-    # 判断结果
+    # Result
     echo ""
     if echo "$TYPE" | grep -qiE "JPEG|PNG|WEBP|GIF"; then
-        echo "✅ 是有效的图片文件"
+        echo "✅ Valid image file"
     else
-        echo "❌ 不是图片文件"
+        echo "❌ Not an image file"
     fi
 fi
